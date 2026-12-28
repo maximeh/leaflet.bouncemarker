@@ -371,6 +371,28 @@
       map.removeLayer(marker);
     });
 
+    test('A marker added again bounces its new shadow', async () => {
+      const shadowPane = map.getPane('shadowPane');
+      const shadowsBefore = shadowPane.querySelectorAll('.leaflet-marker-shadow').length;
+      const marker = new L.Marker([48.8566, 2.3522]).addTo(map);
+      marker.bounce({ duration: 100, height: 50 });
+      await wait(150);
+      map.removeLayer(marker);
+      map.addLayer(marker);
+      marker.bounce({ duration: 100, height: 50 });
+
+      const shadows = shadowPane.querySelectorAll('.leaflet-marker-shadow');
+      assertEquals(shadows.length, shadowsBefore + 1, 'The marker should have 1 shadow');
+      assert(marker._shadowSlideContainer.contains(shadows[shadows.length - 1]),
+          'The shadow in the map should be the one that bounces');
+      assert(shadowPane.contains(marker._shadowSlideContainer),
+          'The bouncing shadow should be in the map');
+
+      map.removeLayer(marker);
+      assertEquals(shadowPane.querySelectorAll('.leaflet-marker-shadow').length, shadowsBefore,
+          'removeLayer should remove the shadow');
+    });
+
     // Run tests when page loads
     window.addEventListener('load', () => {
       // Wait for map to be ready

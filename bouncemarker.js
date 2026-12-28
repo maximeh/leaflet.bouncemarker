@@ -268,7 +268,10 @@
         }
 
         if (this._shadow) {
-          const actualShadow = this._shadowElement || this._shadow;
+          // After a first bounce, _shadow is our wrapper around the image.
+          const actualShadow =
+            this._shadow.querySelector('.leaflet-marker-shadow') ||
+            this._shadow;
 
           let shadowContainer = actualShadow.parentNode;
 
@@ -319,7 +322,6 @@
             this._shadowPositionContainer = positionContainer;
           }
 
-          this._shadowElement = actualShadow;
           this._shadow = this._shadowPositionContainer;
 
           setStyleProperties(this._shadowSlideContainer, bounceVars);
