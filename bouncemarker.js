@@ -22,24 +22,16 @@
  * animation should play. -1 is a special value for infinite loop.
  */
 
-// For Leaflet 2.0 compatibility, we need to extend the Marker class directly
-// This plugin will work when loaded after Leaflet is available on window.L
+// Leaflet comes from require('leaflet') under CommonJS and bundlers, where
+// Leaflet 2 sets no window.L, and from window.L when loaded by a script tag.
 (function() {
   /**
-   * Initialize the bounce marker plugin.
-   * Waits for Leaflet to be available on window.L
-   * and then extends the Marker class with bounce functionality.
+   * Extend the Leaflet Marker class with bounce functionality.
    * @private
+   * @param {Object} L - Leaflet namespace
    * @return {void}
    */
-  function initBounceMarker() {
-    if (!window.L) {
-      setTimeout(initBounceMarker, 100);
-      return;
-    }
-
-    const L = window.L;
-
+  function initBounceMarker(L) {
     const Marker = L.Marker;
     const LatLng = L.LatLng;
     const Point = L.Point;
@@ -56,6 +48,19 @@
 
     const originalOnAdd = Marker.prototype.onAdd;
     const originalOnRemove = Marker.prototype.onRemove;
+
+    /**
+     * Set CSS properties on an element's inline style.
+     * @private
+     * @param {HTMLElement} element - element to style
+     * @param {Object<string, string>} properties - property names to values
+     * @return {void}
+     */
+    function setStyleProperties(element, properties) {
+      for (const [name, value] of Object.entries(properties)) {
+        element.style.setProperty(name, value);
+      }
+    }
 
   /**
    * Inject CSS styles for bounce animations into document head.
@@ -219,14 +224,31 @@
         const icon = this._icon;
         if (!icon) return;
 
+        // A first bounce has no old animations to rewind. Skipping the rewind
+        // saves a style recalc per marker when many markers bounce on add.
+        const hasBounced = Boolean(icon.classList &&
+            icon.classList.contains('leaflet-marker-bounce-container'));
+        const isBouncing = Boolean(this._iconElement &&
+            this._iconElement.classList.contains('leaflet-marker-bouncing'));
+        if (isBouncing) {
+          // Replace the running bounce; its callback is dropped, not run, so a
+          // callback that starts a bounce cannot recurse through here.
+          this._clearCSSBounce();
+        }
+
         const height = this._getDropHeight(opts.height);
+        const duration = opts.duration || 1000;
+        const delay = opts.delay || 0;
+        const loops = opts.loop || 1;
+        const infinite = loops === -1;
+        const bounceVars = {
+          '--bounce-height': height + 'px',
+          '--bounce-duration': duration + 'ms',
+          '--bounce-delay': delay + 'ms',
+          '--bounce-loops': infinite ? 'infinite' : loops,
+        };
 
-        icon.style.setProperty('--bounce-height', height + 'px');
-        icon.style.setProperty('--bounce-duration', (opts.duration || 1000) + 'ms');
-        icon.style.setProperty('--bounce-delay', (opts.delay || 0) + 'ms');
-        icon.style.setProperty('--bounce-loops', opts.loop || 1);
-
-        if (!icon.classList || !icon.classList.contains('leaflet-marker-bounce-container')) {
+        if (!hasBounced) {
           const wrapper = document.createElement('div');
           wrapper.className = 'leaflet-marker-bounce-container';
           wrapper.style.position = 'absolute';
@@ -300,24 +322,20 @@
           this._shadowElement = actualShadow;
           this._shadow = this._shadowPositionContainer;
 
-          const duration = (opts.duration || 1000) + 'ms';
-          const delay = (opts.delay || 0) + 'ms';
-          const loops = opts.loop || 1;
-
-          this._shadowSlideContainer.style.setProperty('--bounce-duration', duration);
-          this._shadowSlideContainer.style.setProperty('--bounce-delay', delay);
-          this._shadowSlideContainer.style.setProperty('--bounce-loops', loops);
-          this._shadowSlideContainer.style.setProperty('--bounce-height', height + 'px');
-          this._shadowSlideContainer.classList.add('leaflet-marker-shadow-slide-bouncing');
-
-          this._shadowScaleContainer.style.setProperty('--bounce-duration', duration);
-          this._shadowScaleContainer.style.setProperty('--bounce-delay', delay);
-          this._shadowScaleContainer.style.setProperty('--bounce-loops', loops);
-          this._shadowScaleContainer.classList.add('leaflet-marker-shadow-scale-bouncing');
+          setStyleProperties(this._shadowSlideContainer, bounceVars);
+          setStyleProperties(this._shadowScaleContainer, bounceVars);
+          this._shadowSlideContainer.classList.add(
+              'leaflet-marker-shadow-slide-bouncing');
+          this._shadowScaleContainer.classList.add(
+              'leaflet-marker-shadow-scale-bouncing');
         }
 
         const iconElement = this._iconElement || icon;
+        setStyleProperties(iconElement, bounceVars);
         iconElement.classList.add('leaflet-marker-bouncing');
+        if (hasBounced) {
+          this._restartBounceAnimations();
+        }
 
         if (this._map) {
           this.update();
@@ -325,21 +343,53 @@
 
         this._bounceCallback = callback;
 
-        const duration = opts.duration || 1000;
-        const delay = opts.delay || 0;
-        const loops = opts.loop || 1;
-        const totalDuration = duration * loops + delay;
-
-        this._bounceTimeoutId = setTimeout(() => {
-          this._endCSSBounce();
-        }, totalDuration);
+        if (!infinite) {
+          this._bounceTimeoutId = setTimeout(() => {
+            this._endCSSBounce();
+          }, duration * loops + delay);
+        }
       },
 
       /**
-       * End CSS-based bounce animation and cleanup.
+       * Rewind the bounce animations to their start. Classes removed and
+       * re-added in one task keep their finished animations, so a restarted
+       * bounce would not move without this.
+       * @private
+       */
+      _restartBounceAnimations: function() {
+        const elements = [
+          this._iconElement,
+          this._shadowSlideContainer,
+          this._shadowScaleContainer,
+        ];
+        for (const element of elements) {
+          if (!element) continue;
+          for (const animation of element.getAnimations()) {
+            if (animation.animationName &&
+                animation.animationName.startsWith('leaflet-marker-')) {
+              animation.currentTime = 0;
+            }
+          }
+        }
+      },
+
+      /**
+       * End CSS-based bounce animation, clean up and run its callback.
        * @private
        */
       _endCSSBounce: function() {
+        const callback = this._clearCSSBounce();
+        if (typeof callback === 'function') {
+          callback();
+        }
+      },
+
+      /**
+       * Remove the bounce classes, variables and end timer.
+       * @private
+       * @return {?bounceOnAddCallback} the callback of the cleared bounce
+       */
+      _clearCSSBounce: function() {
         const iconElement = this._iconElement || this._icon;
         if (iconElement) {
           iconElement.classList.remove('leaflet-marker-bouncing');
@@ -354,6 +404,7 @@
           this._shadowScaleContainer.style.removeProperty('--bounce-duration');
           this._shadowScaleContainer.style.removeProperty('--bounce-delay');
           this._shadowScaleContainer.style.removeProperty('--bounce-loops');
+          this._shadowScaleContainer.style.removeProperty('--bounce-height');
         }
 
         if (this._shadowSlideContainer) {
@@ -369,10 +420,9 @@
           this._bounceTimeoutId = null;
         }
 
-        if (typeof this._bounceCallback === 'function') {
-          this._bounceCallback();
-          this._bounceCallback = null;
-        }
+        const callback = this._bounceCallback;
+        this._bounceCallback = null;
+        return callback;
       },
 
       /**
@@ -391,6 +441,8 @@
 
       /**
        * Make a marker bounce at anytime you wish.
+       * A call during a bounce replaces it: the new bounce starts from the
+       * top, and the replaced bounce's callback does not run.
        * @param {bounceOnAddOptions} options - user defined options
        * @param {?bounceOnAddCallback} endCallback - run at end of animation
        * @example
@@ -452,5 +504,15 @@
     });
   }
 
-  initBounceMarker();
+  if (typeof module === 'object' && module.exports) {
+    initBounceMarker(require('leaflet'));
+  } else if (window.L) {
+    initBounceMarker(window.L);
+  } else {
+    console.error(
+        'Leaflet not found.',
+        'Load Leaflet before this plugin,',
+        'or bundle both so require(\'leaflet\') resolves.',
+    );
+  }
 })();
