@@ -260,6 +260,34 @@
       map.removeLayer(marker);
     });
 
+    test('loop: -1 bounces until stopBounce', async () => {
+      const marker = new L.Marker([48.8566, 2.3522]).addTo(map);
+      let callbackCount = 0;
+      marker.bounce({ duration: 100, height: 50, loop: -1 }, () => callbackCount++);
+
+      const animation = marker._iconElement.getAnimations()[0];
+      assert(animation, 'Icon should have a running animation');
+      assertEquals(animation.effect.getTiming().iterations, Infinity,
+          'Icon animation should repeat forever');
+      if (marker._shadow) {
+        assertEquals(getComputedStyle(marker._shadowSlideContainer).animationIterationCount,
+            'infinite', 'Shadow slide should repeat forever');
+        assertEquals(getComputedStyle(marker._shadowScaleContainer).animationIterationCount,
+            'infinite', 'Shadow scale should repeat forever');
+      }
+
+      await wait(350);
+      assert(marker._iconElement.classList.contains('leaflet-marker-bouncing'),
+          'Icon should still bounce after 3 durations');
+      assertEquals(callbackCount, 0, 'Callback should not run while bouncing');
+
+      marker.stopBounce();
+      assert(!marker._iconElement.classList.contains('leaflet-marker-bouncing'),
+          'stopBounce should end the infinite bounce');
+      assertEquals(callbackCount, 1, 'stopBounce should run the callback once');
+      map.removeLayer(marker);
+    });
+
     // Run tests when page loads
     window.addEventListener('load', () => {
       // Wait for map to be ready

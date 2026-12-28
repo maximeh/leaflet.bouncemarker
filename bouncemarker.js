@@ -49,6 +49,19 @@
     const originalOnAdd = Marker.prototype.onAdd;
     const originalOnRemove = Marker.prototype.onRemove;
 
+    /**
+     * Set CSS properties on an element's inline style.
+     * @private
+     * @param {HTMLElement} element - element to style
+     * @param {Object<string, string>} properties - property names to values
+     * @return {void}
+     */
+    function setStyleProperties(element, properties) {
+      for (const [name, value] of Object.entries(properties)) {
+        element.style.setProperty(name, value);
+      }
+    }
+
   /**
    * Inject CSS styles for bounce animations into document head.
    * Only injects once even if called multiple times.
@@ -212,11 +225,17 @@
         if (!icon) return;
 
         const height = this._getDropHeight(opts.height);
-
-        icon.style.setProperty('--bounce-height', height + 'px');
-        icon.style.setProperty('--bounce-duration', (opts.duration || 1000) + 'ms');
-        icon.style.setProperty('--bounce-delay', (opts.delay || 0) + 'ms');
-        icon.style.setProperty('--bounce-loops', opts.loop || 1);
+        const duration = opts.duration || 1000;
+        const delay = opts.delay || 0;
+        const loops = opts.loop || 1;
+        const infinite = loops === -1;
+        const bounceVars = {
+          '--bounce-height': height + 'px',
+          '--bounce-duration': duration + 'ms',
+          '--bounce-delay': delay + 'ms',
+          '--bounce-loops': infinite ? 'infinite' : loops,
+        };
+        setStyleProperties(icon, bounceVars);
 
         if (!icon.classList || !icon.classList.contains('leaflet-marker-bounce-container')) {
           const wrapper = document.createElement('div');
@@ -292,20 +311,12 @@
           this._shadowElement = actualShadow;
           this._shadow = this._shadowPositionContainer;
 
-          const duration = (opts.duration || 1000) + 'ms';
-          const delay = (opts.delay || 0) + 'ms';
-          const loops = opts.loop || 1;
-
-          this._shadowSlideContainer.style.setProperty('--bounce-duration', duration);
-          this._shadowSlideContainer.style.setProperty('--bounce-delay', delay);
-          this._shadowSlideContainer.style.setProperty('--bounce-loops', loops);
-          this._shadowSlideContainer.style.setProperty('--bounce-height', height + 'px');
-          this._shadowSlideContainer.classList.add('leaflet-marker-shadow-slide-bouncing');
-
-          this._shadowScaleContainer.style.setProperty('--bounce-duration', duration);
-          this._shadowScaleContainer.style.setProperty('--bounce-delay', delay);
-          this._shadowScaleContainer.style.setProperty('--bounce-loops', loops);
-          this._shadowScaleContainer.classList.add('leaflet-marker-shadow-scale-bouncing');
+          setStyleProperties(this._shadowSlideContainer, bounceVars);
+          setStyleProperties(this._shadowScaleContainer, bounceVars);
+          this._shadowSlideContainer.classList.add(
+              'leaflet-marker-shadow-slide-bouncing');
+          this._shadowScaleContainer.classList.add(
+              'leaflet-marker-shadow-scale-bouncing');
         }
 
         const iconElement = this._iconElement || icon;
@@ -317,14 +328,11 @@
 
         this._bounceCallback = callback;
 
-        const duration = opts.duration || 1000;
-        const delay = opts.delay || 0;
-        const loops = opts.loop || 1;
-        const totalDuration = duration * loops + delay;
-
-        this._bounceTimeoutId = setTimeout(() => {
-          this._endCSSBounce();
-        }, totalDuration);
+        if (!infinite) {
+          this._bounceTimeoutId = setTimeout(() => {
+            this._endCSSBounce();
+          }, duration * loops + delay);
+        }
       },
 
       /**
@@ -346,6 +354,7 @@
           this._shadowScaleContainer.style.removeProperty('--bounce-duration');
           this._shadowScaleContainer.style.removeProperty('--bounce-delay');
           this._shadowScaleContainer.style.removeProperty('--bounce-loops');
+          this._shadowScaleContainer.style.removeProperty('--bounce-height');
         }
 
         if (this._shadowSlideContainer) {

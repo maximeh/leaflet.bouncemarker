@@ -49,6 +49,7 @@ Tests run in a real browser with actual Leaflet maps:
 - ✓ Bounce callback is called
 - ✓ Multiple markers can bounce simultaneously
 - ✓ Marker can bounce multiple times (e.g., click after bounceOnAdd)
+- ✓ loop: -1 bounces until stopBounce
 
 ### ESM Tests (`esm.test.html`)
 
