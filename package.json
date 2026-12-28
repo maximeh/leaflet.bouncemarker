@@ -1,6 +1,6 @@
 {
   "name": "leaflet.bouncemarker",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "description": "Make a marker bounce when you add it to a map.",
   "main": "bouncemarker.js",
   "types": "leaflet.bouncemarker.d.ts",
