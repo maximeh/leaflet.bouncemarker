@@ -1,5 +1,7 @@
 // Test framework shared by the test pages. run.js reads window.testResults.
 const tests = [];
+
+const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const results = [];
 
 function test(name, fn) {
