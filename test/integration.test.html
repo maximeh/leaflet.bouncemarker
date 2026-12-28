@@ -269,12 +269,11 @@
       assert(animation, 'Icon should have a running animation');
       assertEquals(animation.effect.getTiming().iterations, Infinity,
           'Icon animation should repeat forever');
-      if (marker._shadow) {
-        assertEquals(getComputedStyle(marker._shadowSlideContainer).animationIterationCount,
-            'infinite', 'Shadow slide should repeat forever');
-        assertEquals(getComputedStyle(marker._shadowScaleContainer).animationIterationCount,
-            'infinite', 'Shadow scale should repeat forever');
-      }
+      assert(marker._shadow, 'The default icon should have a shadow');
+      assertEquals(getComputedStyle(marker._shadowSlideContainer).animationIterationCount,
+          'infinite', 'Shadow slide should repeat forever');
+      assertEquals(getComputedStyle(marker._shadowScaleContainer).animationIterationCount,
+          'infinite', 'Shadow scale should repeat forever');
 
       await wait(350);
       assert(marker._iconElement.classList.contains('leaflet-marker-bouncing'),
@@ -285,6 +284,90 @@
       assert(!marker._iconElement.classList.contains('leaflet-marker-bouncing'),
           'stopBounce should end the infinite bounce');
       assertEquals(callbackCount, 1, 'stopBounce should run the callback once');
+      for (const container of [marker._shadowSlideContainer, marker._shadowScaleContainer]) {
+        assertEquals(container.style.getPropertyValue('--bounce-height'), '',
+            'stopBounce should clear the shadow bounce variables');
+      }
+      map.removeLayer(marker);
+    });
+
+    // Assert the icon and shadow animations are at most maxTime ms in.
+    function assertAnimationsRestarted(marker, maxTime = 50) {
+      const elements = [
+        marker._iconElement,
+        marker._shadowSlideContainer,
+        marker._shadowScaleContainer,
+      ];
+      for (const element of elements) {
+        const animation = element.getAnimations()[0];
+        assert(animation, `${element.className} should animate`);
+        assert(animation.currentTime < maxTime,
+            `${element.className} should restart, currentTime is ${animation.currentTime}`);
+      }
+    }
+
+    test('bounce() during a bounce replaces it with a full bounce', async () => {
+      const marker = new L.Marker([48.8566, 2.3522]).addTo(map);
+      const calls = [];
+      marker.bounce({ duration: 200, height: 50 }, () => calls.push('first'));
+      await wait(100);
+      marker.bounce({ duration: 300, height: 50 }, () => calls.push('second'));
+      assertAnimationsRestarted(marker);
+
+      await wait(200);
+      assert(marker._iconElement.classList.contains('leaflet-marker-bouncing'),
+          'The replaced bounce timer should not end the new bounce');
+      assertEquals(calls.join(), '', 'No callback should run before the new bounce ends');
+
+      await wait(200);
+      assert(!marker._iconElement.classList.contains('leaflet-marker-bouncing'),
+          'The new bounce should end after its duration');
+      assertEquals(calls.join(), 'second', 'Only the new bounce callback should run');
+      assertEquals(marker._bounceContainer.style.getPropertyValue('--bounce-height'), '',
+          'The wrapper should keep no bounce variables');
+      assertEquals(marker._iconElement.style.getPropertyValue('--bounce-height'), '',
+          'The icon should keep no bounce variables');
+      map.removeLayer(marker);
+    });
+
+    test('bounce() from the end callback chains a new bounce', async () => {
+      const marker = new L.Marker([48.8566, 2.3522]).addTo(map);
+      let ends = 0;
+      const onEnd = () => {
+        ends++;
+        if (ends === 1) marker.bounce({ duration: 100, height: 50 }, onEnd);
+      };
+      marker.bounce({ duration: 100, height: 50 }, onEnd);
+      await wait(150);
+      assertEquals(ends, 1, 'The chained bounce should not end at once');
+      assertAnimationsRestarted(marker, 100);
+      assert(marker._iconElement.classList.contains('leaflet-marker-bouncing'),
+          'The chained bounce should be running');
+      await wait(100);
+      assertEquals(ends, 2, 'The chained bounce should end after its duration');
+      map.removeLayer(marker);
+    });
+
+    test('A self-chaining bounce can be started twice', async () => {
+      const marker = new L.Marker([48.8566, 2.3522]).addTo(map);
+      let ends = 0;
+      const keepBouncing = () => {
+        ends++;
+        if (ends < 3) marker.bounce({ duration: 100, height: 50 }, keepBouncing);
+      };
+      marker.bounce({ duration: 100, height: 50 }, keepBouncing);
+      await wait(50);
+      marker.bounce({ duration: 100, height: 50 }, keepBouncing);
+      assertEquals(ends, 0, 'Replacing the bounce should not run its callback');
+
+      await wait(150);
+      assertEquals(ends, 1, 'The new bounce should end once');
+      await wait(100);
+      assertEquals(ends, 2, 'The chain should continue once per bounce');
+      await wait(100);
+      assertEquals(ends, 3);
+      assert(!marker._iconElement.classList.contains('leaflet-marker-bouncing'),
+          'The chain should stop');
       map.removeLayer(marker);
     });
 

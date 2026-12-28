@@ -224,6 +224,18 @@
         const icon = this._icon;
         if (!icon) return;
 
+        // A first bounce has no old animations to rewind. Skipping the rewind
+        // saves a style recalc per marker when many markers bounce on add.
+        const hasBounced = Boolean(icon.classList &&
+            icon.classList.contains('leaflet-marker-bounce-container'));
+        const isBouncing = Boolean(this._iconElement &&
+            this._iconElement.classList.contains('leaflet-marker-bouncing'));
+        if (isBouncing) {
+          // Replace the running bounce; its callback is dropped, not run, so a
+          // callback that starts a bounce cannot recurse through here.
+          this._clearCSSBounce();
+        }
+
         const height = this._getDropHeight(opts.height);
         const duration = opts.duration || 1000;
         const delay = opts.delay || 0;
@@ -235,9 +247,8 @@
           '--bounce-delay': delay + 'ms',
           '--bounce-loops': infinite ? 'infinite' : loops,
         };
-        setStyleProperties(icon, bounceVars);
 
-        if (!icon.classList || !icon.classList.contains('leaflet-marker-bounce-container')) {
+        if (!hasBounced) {
           const wrapper = document.createElement('div');
           wrapper.className = 'leaflet-marker-bounce-container';
           wrapper.style.position = 'absolute';
@@ -320,7 +331,11 @@
         }
 
         const iconElement = this._iconElement || icon;
+        setStyleProperties(iconElement, bounceVars);
         iconElement.classList.add('leaflet-marker-bouncing');
+        if (hasBounced) {
+          this._restartBounceAnimations();
+        }
 
         if (this._map) {
           this.update();
@@ -336,10 +351,45 @@
       },
 
       /**
-       * End CSS-based bounce animation and cleanup.
+       * Rewind the bounce animations to their start. Classes removed and
+       * re-added in one task keep their finished animations, so a restarted
+       * bounce would not move without this.
+       * @private
+       */
+      _restartBounceAnimations: function() {
+        const elements = [
+          this._iconElement,
+          this._shadowSlideContainer,
+          this._shadowScaleContainer,
+        ];
+        for (const element of elements) {
+          if (!element) continue;
+          for (const animation of element.getAnimations()) {
+            if (animation.animationName &&
+                animation.animationName.startsWith('leaflet-marker-')) {
+              animation.currentTime = 0;
+            }
+          }
+        }
+      },
+
+      /**
+       * End CSS-based bounce animation, clean up and run its callback.
        * @private
        */
       _endCSSBounce: function() {
+        const callback = this._clearCSSBounce();
+        if (typeof callback === 'function') {
+          callback();
+        }
+      },
+
+      /**
+       * Remove the bounce classes, variables and end timer.
+       * @private
+       * @return {?bounceOnAddCallback} the callback of the cleared bounce
+       */
+      _clearCSSBounce: function() {
         const iconElement = this._iconElement || this._icon;
         if (iconElement) {
           iconElement.classList.remove('leaflet-marker-bouncing');
@@ -370,10 +420,9 @@
           this._bounceTimeoutId = null;
         }
 
-        if (typeof this._bounceCallback === 'function') {
-          this._bounceCallback();
-          this._bounceCallback = null;
-        }
+        const callback = this._bounceCallback;
+        this._bounceCallback = null;
+        return callback;
       },
 
       /**
@@ -392,6 +441,8 @@
 
       /**
        * Make a marker bounce at anytime you wish.
+       * A call during a bounce replaces it: the new bounce starts from the
+       * top, and the replaced bounce's callback does not run.
        * @param {bounceOnAddOptions} options - user defined options
        * @param {?bounceOnAddCallback} endCallback - run at end of animation
        * @example

@@ -50,6 +50,9 @@ Tests run in a real browser with actual Leaflet maps:
 - ✓ Multiple markers can bounce simultaneously
 - ✓ Marker can bounce multiple times (e.g., click after bounceOnAdd)
 - ✓ loop: -1 bounces until stopBounce
+- ✓ bounce() during a bounce replaces it with a full bounce
+- ✓ bounce() from the end callback chains a new bounce
+- ✓ A self-chaining bounce can be started twice
 
 ### ESM Tests (`esm.test.html`)
 

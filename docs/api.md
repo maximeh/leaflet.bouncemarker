@@ -9,7 +9,9 @@
 
 <dl>
 <dt><a href="#bounce">bounce(options, endCallback)</a></dt>
-<dd><p>Make a marker bounce at anytime you wish.</p>
+<dd><p>Make a marker bounce at anytime you wish.
+A call during a bounce replaces it: the new bounce starts from the
+top, and the replaced bounce&#39;s callback does not run.</p>
 </dd>
 <dt><a href="#stopBounce">stopBounce()</a> ⇒ <code>void</code></dt>
 <dd><p>Stop the animation and place the marker at its destination.</p>
@@ -58,6 +60,8 @@ new Marker([48.85, 2.35],
 
 ## bounce(options, endCallback)
 Make a marker bounce at anytime you wish.
+A call during a bounce replaces it: the new bounce starts from the
+top, and the replaced bounce's callback does not run.
 
 **Kind**: global function  
 
