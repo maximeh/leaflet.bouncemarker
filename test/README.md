@@ -26,8 +26,8 @@ npm test
 
 This will:
 1. Launch a headless Chrome browser
-2. Load the integration test page
-3. Run all tests
+2. Load each test page (`integration.test.html`, then `esm.test.html`)
+3. Run its tests
 4. Report results to console
 5. Exit with code 0 (pass) or 1 (fail)
 
@@ -50,6 +50,15 @@ Tests run in a real browser with actual Leaflet maps:
 - ✓ Multiple markers can bounce simultaneously
 - ✓ Marker can bounce multiple times (e.g., click after bounceOnAdd)
 
+### ESM Tests (`esm.test.html`)
+
+Loads Leaflet 2 as an ES module (no `window.L`) and hands it to the plugin
+through `require('leaflet')`, as a bundler does:
+
+- ✓ Plugin reports a missing Leaflet without patching Marker
+- ✓ Plugin patches Marker from require("leaflet") with no window.L
+- ✓ Marker bounces when added with bounceOnAdd
+
 ## CI/CD Integration
 
 The tests can be integrated into CI pipelines:
@@ -67,3 +76,4 @@ Exit codes:
 ## Manual Testing
 
 You can also open `test/integration.test.html` directly in a browser to see tests run with visual feedback.
+`test/esm.test.html` imports modules, so serve the repo over HTTP to open it.

@@ -22,24 +22,16 @@
  * animation should play. -1 is a special value for infinite loop.
  */
 
-// For Leaflet 2.0 compatibility, we need to extend the Marker class directly
-// This plugin will work when loaded after Leaflet is available on window.L
+// Leaflet comes from require('leaflet') under CommonJS and bundlers, where
+// Leaflet 2 sets no window.L, and from window.L when loaded by a script tag.
 (function() {
   /**
-   * Initialize the bounce marker plugin.
-   * Waits for Leaflet to be available on window.L
-   * and then extends the Marker class with bounce functionality.
+   * Extend the Leaflet Marker class with bounce functionality.
    * @private
+   * @param {Object} L - Leaflet namespace
    * @return {void}
    */
-  function initBounceMarker() {
-    if (!window.L) {
-      setTimeout(initBounceMarker, 100);
-      return;
-    }
-
-    const L = window.L;
-
+  function initBounceMarker(L) {
     const Marker = L.Marker;
     const LatLng = L.LatLng;
     const Point = L.Point;
@@ -452,5 +444,15 @@
     });
   }
 
-  initBounceMarker();
+  if (typeof module === 'object' && module.exports) {
+    initBounceMarker(require('leaflet'));
+  } else if (window.L) {
+    initBounceMarker(window.L);
+  } else {
+    console.error(
+        'Leaflet not found.',
+        'Load Leaflet before this plugin,',
+        'or bundle both so require(\'leaflet\') resolves.',
+    );
+  }
 })();

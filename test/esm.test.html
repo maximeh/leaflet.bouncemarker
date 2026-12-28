@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<head>
+  <title>Leaflet BounceMarker ESM Tests</title>
+  <meta name="color-scheme" content="light dark">
+  <link rel="stylesheet" href="../node_modules/leaflet/dist/leaflet.css"/>
+  <style>
+    :root { --map-bg: #ddd; }
+    @media screen and (prefers-color-scheme: dark) { :root { --map-bg: #333; } }
+    #map { height: 400px; width: 100%; background: var(--map-bg); }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+  <div id="test-output"></div>
+  <div id="summary"></div>
+  <script src="harness.js"></script>
+  <!--
+    Leaflet 2 loaded as an ES module sets no window.L. A bundler hands the
+    plugin Leaflet through require('leaflet'); this page does the same.
+  -->
+  <script type="module">
+    import * as Leaflet from '../node_modules/leaflet/dist/leaflet.js';
+
+    function loadPlugin() {
+      return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = '../bouncemarker.js';
+        script.onload = resolve;
+        script.onerror = () => reject(new Error('Failed to load bouncemarker.js'));
+        document.head.appendChild(script);
+      });
+    }
+
+    test('Plugin reports a missing Leaflet without patching Marker', async () => {
+      const errors = [];
+      const consoleError = console.error;
+      console.error = (...args) => errors.push(args.join(' '));
+      try {
+        await loadPlugin();
+      } finally {
+        console.error = consoleError;
+      }
+      assert(errors.length === 1 && errors[0].startsWith('Leaflet not found.'),
+          `Expected one "Leaflet not found." error, got ${JSON.stringify(errors)}`);
+      assert(Leaflet.Marker.prototype.bounce === undefined,
+          'Marker should not be patched');
+    });
+
+    test('Plugin patches Marker from require("leaflet") with no window.L', async () => {
+      assert(window.L === undefined, 'Precondition: ESM Leaflet sets no window.L');
+      window.module = { exports: {} };
+      window.require = (name) => {
+        if (name !== 'leaflet') throw new Error(`Unexpected require('${name}')`);
+        return Leaflet;
+      };
+      await loadPlugin();
+      const marker = new Leaflet.Marker([48.8566, 2.3522]);
+      assert(typeof marker.bounce === 'function', 'Marker should have bounce method');
+      assert(typeof marker.stopBounce === 'function', 'Marker should have stopBounce method');
+    });
+
+    test('Marker bounces when added with bounceOnAdd', () => {
+      const map = new Leaflet.Map('map').setView([48.8566, 2.3522], 6);
+      const marker = new Leaflet.Marker([48.8566, 2.3522], {
+        bounceOnAdd: true,
+      }).addTo(map);
+      assert(marker._iconElement.classList.contains('leaflet-marker-bouncing'),
+          'Icon should be bouncing');
+      map.removeLayer(marker);
+    });
+
+    await runTests();
+  </script>
+</body>
+</html>

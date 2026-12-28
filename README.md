@@ -9,7 +9,11 @@ Watch the [demo](http://maximeh.github.io/leaflet.bouncemarker/).
 
 This plugin is compatible with:
 - Leaflet 1.x (use the global `L` object)
-- Leaflet 2.x (use ESM imports or the global script)
+- Leaflet 2.x with a bundler (Vite, webpack, esbuild): `import 'leaflet.bouncemarker';`
+  after `leaflet` is installed. The plugin gets Leaflet from `require('leaflet')`.
+- Leaflet 2.x with the global script (`leaflet-global.js`)
+
+Native browser ES modules without a bundler are not supported.
 
 # Version
 
