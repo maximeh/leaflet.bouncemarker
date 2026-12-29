@@ -393,6 +393,18 @@
           'removeLayer should remove the shadow');
     });
 
+    test('delay holds the bounce and its callback back', async () => {
+      const marker = new L.Marker([48.8566, 2.3522]).addTo(map);
+      let ended = false;
+      marker.bounce({ duration: 100, height: 50, delay: 100 }, () => { ended = true; });
+      assertEquals(marker._iconElement.style.getPropertyValue('--bounce-delay'), '100ms');
+      await wait(150);
+      assert(!ended, 'The callback should wait for delay + duration');
+      await wait(100);
+      assert(ended, 'The callback should run after delay + duration');
+      map.removeLayer(marker);
+    });
+
     // Run tests when page loads
     window.addEventListener('load', () => {
       // Wait for map to be ready

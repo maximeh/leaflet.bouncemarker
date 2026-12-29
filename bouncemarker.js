@@ -20,6 +20,8 @@
  * which the marker is "dropped".
  * @property {Number} [bounceOnAddOptions.loop=1] - Number of times the
  * animation should play. -1 is a special value for infinite loop.
+ * @property {Number} [bounceOnAddOptions.delay=0] - Time in ms before the
+ * animation starts.
  */
 
 // Leaflet comes from require('leaflet') under CommonJS and bundlers, where

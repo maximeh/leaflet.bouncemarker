@@ -125,6 +125,7 @@ User defined options
 | [bounceOnAddOptions.duration] | <code>Number</code> | <code>1000</code> | Animation's duration in ms. |
 | [bounceOnAddOptions.height] | <code>Number</code> | <code>topY</code> | Height (in pixel) from which the marker is "dropped". |
 | [bounceOnAddOptions.loop] | <code>Number</code> | <code>1</code> | Number of times the animation should play. -1 is a special value for infinite loop. |
+| [bounceOnAddOptions.delay] | <code>Number</code> | <code>0</code> | Time in ms before the animation starts. |
 
 <a name="bounceOnAddCallback"></a>
 

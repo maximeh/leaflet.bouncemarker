@@ -5,6 +5,7 @@ declare module "leaflet" {
     duration?: number;
     height?: number;
     loop?: number;
+    delay?: number;
   };
 
   export interface MarkerOptions {

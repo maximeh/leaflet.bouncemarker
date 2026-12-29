@@ -53,6 +53,8 @@ Tests run in a real browser with actual Leaflet maps:
 - ✓ bounce() during a bounce replaces it with a full bounce
 - ✓ bounce() from the end callback chains a new bounce
 - ✓ A self-chaining bounce can be started twice
+- ✓ A marker added again bounces its new shadow
+- ✓ delay holds the bounce and its callback back
 
 ### ESM Tests (`esm.test.html`)
 
