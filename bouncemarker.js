@@ -20,6 +20,8 @@
  * which the marker is "dropped".
  * @property {Number} [bounceOnAddOptions.loop=1] - Number of times the
  * animation should play. -1 is a special value for infinite loop.
+ * @property {Number} [bounceOnAddOptions.delay=0] - Time in ms before the
+ * animation starts.
  */
 
 // Leaflet comes from require('leaflet') under CommonJS and bundlers, where
@@ -33,8 +35,6 @@
    */
   function initBounceMarker(L) {
     const Marker = L.Marker;
-    const LatLng = L.LatLng;
-    const Point = L.Point;
 
     if (!Marker) {
       console.error(
@@ -62,20 +62,20 @@
       }
     }
 
-  /**
-   * Inject CSS styles for bounce animations into document head.
-   * Only injects once even if called multiple times.
-   * @private
-   * @return {void}
-   */
-  function injectBounceStyles() {
-    if (document.getElementById('leaflet-bouncemarker-styles')) {
-      return;
-    }
+    /**
+     * Inject CSS styles for bounce animations into document head.
+     * Only injects once even if called multiple times.
+     * @private
+     * @return {void}
+     */
+    function injectBounceStyles() {
+      if (document.getElementById('leaflet-bouncemarker-styles')) {
+        return;
+      }
 
-    const style = document.createElement('style');
-    style.id = 'leaflet-bouncemarker-styles';
-    style.textContent = `
+      const style = document.createElement('style');
+      style.id = 'leaflet-bouncemarker-styles';
+      style.textContent = `
 /* Bounce animation keyframes */
 @keyframes leaflet-marker-bounce {
   0.00% { transform: translate3d(0, calc(var(--bounce-height) * -1.0000), 0); }
@@ -178,8 +178,8 @@
   animation-fill-mode: both;
 }
 `;
-    document.head.appendChild(style);
-  }
+      document.head.appendChild(style);
+    }
 
     /**
      * @namespace Marker
@@ -275,7 +275,8 @@
 
           let shadowContainer = actualShadow.parentNode;
 
-          if (!shadowContainer.classList || !shadowContainer.classList.contains('leaflet-marker-shadow-scale-container')) {
+          if (!shadowContainer.classList || !shadowContainer.classList.contains(
+              'leaflet-marker-shadow-scale-container')) {
             const scaleWrapper = document.createElement('div');
             scaleWrapper.className = 'leaflet-marker-shadow-scale-container';
             scaleWrapper.style.position = 'absolute';
@@ -291,12 +292,14 @@
           }
 
           let slideContainer = shadowContainer.parentNode;
-          if (!slideContainer.classList || !slideContainer.classList.contains('leaflet-marker-shadow-slide-container')) {
+          if (!slideContainer.classList || !slideContainer.classList.contains(
+              'leaflet-marker-shadow-slide-container')) {
             const slideWrapper = document.createElement('div');
             slideWrapper.className = 'leaflet-marker-shadow-slide-container';
             slideWrapper.style.position = 'absolute';
 
-            shadowContainer.parentNode.replaceChild(slideWrapper, shadowContainer);
+            shadowContainer.parentNode.replaceChild(
+                slideWrapper, shadowContainer);
             slideWrapper.appendChild(shadowContainer);
 
             slideContainer = slideWrapper;
@@ -305,8 +308,10 @@
             this._shadowSlideContainer = slideContainer;
           }
 
-          let positionContainer = slideContainer.parentNode;
-          if (!positionContainer.classList || !positionContainer.classList.contains('leaflet-marker-shadow-position-container')) {
+          const positionContainer = slideContainer.parentNode;
+          if (!positionContainer.classList ||
+              !positionContainer.classList.contains(
+                  'leaflet-marker-shadow-position-container')) {
             const posWrapper = document.createElement('div');
             posWrapper.className = 'leaflet-marker-shadow-position-container';
             posWrapper.style.position = 'absolute';
@@ -402,7 +407,8 @@
         }
 
         if (this._shadowScaleContainer) {
-          this._shadowScaleContainer.classList.remove('leaflet-marker-shadow-scale-bouncing');
+          this._shadowScaleContainer.classList.remove(
+              'leaflet-marker-shadow-scale-bouncing');
           this._shadowScaleContainer.style.removeProperty('--bounce-duration');
           this._shadowScaleContainer.style.removeProperty('--bounce-delay');
           this._shadowScaleContainer.style.removeProperty('--bounce-loops');
@@ -410,7 +416,8 @@
         }
 
         if (this._shadowSlideContainer) {
-          this._shadowSlideContainer.classList.remove('leaflet-marker-shadow-slide-bouncing');
+          this._shadowSlideContainer.classList.remove(
+              'leaflet-marker-shadow-slide-bouncing');
           this._shadowSlideContainer.style.removeProperty('--bounce-duration');
           this._shadowSlideContainer.style.removeProperty('--bounce-delay');
           this._shadowSlideContainer.style.removeProperty('--bounce-loops');
