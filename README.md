@@ -5,6 +5,16 @@ bounce when you add it on a map on whenever you want it to.
 
 Watch the [demo](http://maximeh.github.io/leaflet.bouncemarker/).
 
+## Install
+
+The plugin is not on npm. Install a tagged version from GitHub:
+
+```sh
+npm install github:maximeh/leaflet.bouncemarker#v4.1.2
+```
+
+Or load `bouncemarker.js` with a script tag after Leaflet.
+
 ## Compatibility
 
 This plugin is compatible with:
