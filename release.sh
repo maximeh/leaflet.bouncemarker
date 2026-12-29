@@ -1,6 +1,6 @@
 #!/bin/sh
 
-version=$(cat package.json| python -c 'import json, sys; print(json.loads(sys.stdin.read())["version"]);')
+version=$(node -p "require('./package.json').version")
 
 if ! git tag | grep -q $version; then
     echo "You need to create & push the tag for v$version first"
