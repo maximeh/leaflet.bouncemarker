@@ -4,6 +4,10 @@
   "description": "Make a marker bounce when you add it to a map.",
   "main": "bouncemarker.js",
   "types": "leaflet.bouncemarker.d.ts",
+  "files": [
+    "bouncemarker.js",
+    "leaflet.bouncemarker.d.ts"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
