@@ -11,8 +11,12 @@ module.exports = {
     'sourceType': 'module',
   },
   'rules': {
-  },
-  'env': {
-    'es6': true,
+    // The keyframes in the CSS template literal read best one per line.
+    'max-len': ['error', {
+      'code': 80,
+      'tabWidth': 2,
+      'ignoreUrls': true,
+      'ignoreTemplateLiterals': true,
+    }],
   },
 };
