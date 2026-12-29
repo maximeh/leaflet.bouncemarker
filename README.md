@@ -20,7 +20,7 @@ Native browser ES modules without a bundler are not supported.
 Things may break in master, so please don't use this in production.
 [Tags](https://github.com/maximeh/leaflet.bouncemarker/tags) should be preferred for used in production.
 
-Last stable: [v4.1.0](https://github.com/maximeh/leaflet.bouncemarker/releases/tag/v4.1.0)
+Last stable: [v4.1.1](https://github.com/maximeh/leaflet.bouncemarker/releases/tag/v4.1.1)
 
 # Documentation
 
